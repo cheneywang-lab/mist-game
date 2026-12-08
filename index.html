@@ -1,1 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>迷雾秘境 MVP</title>
+  <style>
+    body { margin: 0; background: #111; color: #eee; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
+    #hud { width: 800px; display: flex; justify-content: space-between; padding: 10px 0; font-size: 16px; }
+    canvas { background: #1a1a24; border: 2px solid #444; box-shadow: 0 0 20px #000; }
+    #log { width: 800px; height: 60px; overflow-y: auto; background: #18181f; border: 1px solid #333; margin-top: 8px; padding: 6px; font-size: 14px; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <span>秘境层数: <b id="level">1</b></span>
+    <span>进度: <b id="progress">0</b>%</span>
+    <span>攻击力: <b id="atk">10</b></span>
+    <span>生命值: <b id="hp">100</b></span>
+  </div>
+  <canvas id="game" width="800" height="500"></canvas>
+  <div id="log">提示：使用 W A S D 或方向键移动，角色会自动攻击最近的怪物。</div>
 
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const logEl = document.getElementById('log');
+
+    const player = { x: 400, y: 250, r: 14, speed: 3.5, hp: 100, atk: 10, fireRate: 450, lastShot: 0 };
+    let level = 1, progress = 0, bossActive = false;
+    let enemies = [], bullets = [], keys = {};
+
+    window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+    function addLog(text, color = '#ccc') {
+      logEl.innerHTML = `<div style="color:${color}">${text}</div>` + logEl.innerHTML;
+    }
+
+    function spawnEnemy(isBoss = false) {
+      const edge = Math.floor(Math.random() * 4);
+      let x = edge === 0 ? 0 : edge === 1 ? 800 : Math.random() * 800;
+      let y = edge === 2 ? 0 : edge === 3 ? 500 : Math.random() * 500;
+      const baseHp = 20 * Math.pow(1.4, level - 1);
+      enemies.push({
+        x, y,
+        r: isBoss ? 28 : 12,
+        hp: isBoss ? baseHp * 8 : baseHp,
+        maxHp: isBoss ? baseHp * 8 : baseHp,
+        speed: isBoss ? 1.4 : 1.1 + Math.random() * 0.6,
+        isBoss
+      });
+    }
+
+    function dropLoot(isBoss) {
+      if (!isBoss && Math.random() > 0.35) return;
+      const roll = Math.random();
+      let rarity = { name: '普通', color: '#ffffff', bonus: 2 * level };
+      if (roll > 0.9 || isBoss) rarity = { name: '传奇', color: '#ff8000', bonus: 12 * level };
+      else if (roll > 0.7) rarity = { name: '稀有', color: '#ffd700', bonus: 6 * level };
+      else if (roll > 0.4) rarity = { name: '魔法', color: '#4da6ff', bonus: 4 * level };
+
+      player.atk += rarity.bonus;
+      addLog(`获得【${rarity.name}装备】！攻击力 +${rarity.bonus}（当前: ${player.atk}）`, rarity.color);
+    }
+
+    setInterval(() => {
+      if (!bossActive && enemies.length < 15) spawnEnemy(false);
+    }, 900);
+
+    function update(now) {
+      // 1. 角色移动
+      if (keys['w'] || keys['arrowup']) player.y -= player.speed;
+      if (keys['s'] || keys['arrowdown']) player.y += player.speed;
+      if (keys['a'] || keys['arrowleft']) player.x -= player.speed;
+      if (keys['d'] || keys['arrowright']) player.x += player.speed;
+      player.x = Math.max(player.r, Math.min(800 - player.r, player.x));
+      player.y = Math.max(player.r, Math.min(500 - player.r, player.y));
+
+      // 2. 自动索敌射击
+      if (enemies.length > 0 && now - player.lastShot > player.fireRate) {
+        let nearest = enemies.reduce((a, b) => Math.hypot(a.x - player.x, a.y - player.y) < Math.hypot(b.x - player.x, b.y - player.y) ? a : b);
+        const angle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+        bullets.push({ x: player.x, y: player.y, vx: Math.cos(angle) * 7, vy: Math.sin(angle) * 7 });
+        player.lastShot = now;
+      }
+
+      // 3. 子弹移动与命中检测
+      bullets.forEach((b, bi) => {
+        b.x += b.vx; b.y += b.vy;
+        enemies.forEach((e, ei) => {
+          if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + 5) {
+            e.hp -= player.atk;
+            bullets.splice(bi, 1);
+            if (e.hp <= 0) {
+              enemies.splice(ei, 1);
+              dropLoot(e.isBoss);
+              if (e.isBoss) {
+                bossActive = false; level++; progress = 0; player.hp = 100;
+                addLog(`击败秘境 Boss！进入第 ${level} 层，生命值已回满！`, '#00ff88');
+              } else if (!bossActive) {
+                progress = Math.min(100, progress + 10);
+                if (progress >= 100) {
+                  bossActive = true; enemies = []; spawnEnemy(true);
+                  addLog(`警告：第 ${level} 层秘境 Boss 降临！`, '#ff3366');
+                }
+              }
+            }
+          }
+        });
+      });
+      bullets = bullets.filter(b => b.x > 0 && b.x < 800 && b.y > 0 && b.y < 500);
+
+      // 4. 怪物追击
+      enemies.forEach(e => {
+        const angle = Math.atan2(player.y - e.y, player.x - e.x);
+        e.x += Math.cos(angle) * e.speed;
+        e.y += Math.sin(angle) * e.speed;
+        if (Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r) {
+          player.hp = Math.max(0, player.hp - 0.5);
+          if (player.hp <= 0) {
+            alert(`你在第 ${level} 层阵亡了！点击确定重新挑战。`);
+            player.hp = 100; enemies = []; progress = 0; bossActive = false;
+          }
+        }
+      });
+
+      // 更新界面文字
+      document.getElementById('level').innerText = level;
+      document.getElementById('progress').innerText = progress;
+      document.getElementById('atk').innerText = player.atk;
+      document.getElementById('hp').innerText = Math.ceil(player.hp);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, 800, 500);
+      // 画玩家
+      ctx.fillStyle = '#33aaff';
+      ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+      // 画子弹
+      ctx.fillStyle = '#ffcc00';
+      bullets.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill(); });
+      // 画怪物和血条
+      enemies.forEach(e => {
+        ctx.fillStyle = e.isBoss ? '#cc33ff' : '#ff4444';
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#333'; ctx.fillRect(e.x - 15, e.y - e.r - 8, 30, 4);
+        ctx.fillStyle = '#0f0'; ctx.fillRect(e.x - 15, e.y - e.r - 8, 30 * (e.hp / e.maxHp), 4);
+      });
+    }
+
+    function loop(now) { update(now); draw(); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
