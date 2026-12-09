@@ -2,14 +2,16 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>迷雾秘境 v0.2</title>
+  <title>迷雾秘境 v0.3</title>
   <style>
-    body { margin: 0; background: #111; color: #eee; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; user-select: none; }
-    #hud { width: 800px; display: flex; justify-content: space-between; padding: 10px 0; font-size: 15px; }
+    body { margin: 0; background: #111; color: #eee; font-family: sans-serif; display: flex; justify-content: center; padding: 14px; user-select: none; }
+    #main { display: flex; gap: 16px; align-items: flex-start; }
+    #left-col { display: flex; flex-direction: column; align-items: center; }
+    #hud { width: 740px; display: flex; justify-content: space-between; padding: 8px 4px; font-size: 14px; background: #18181f; border: 1px solid #333; margin-bottom: 8px; box-sizing: border-box; }
     canvas { background: #1a1a24; border: 2px solid #444; box-shadow: 0 0 20px #000; }
-    #skills { width: 800px; display: flex; gap: 12px; margin-top: 10px; justify-content: center; }
+    #skills { width: 740px; display: flex; gap: 12px; margin-top: 10px; justify-content: center; }
     .skill-btn {
-      position: relative; width: 160px; height: 50px; background: #22222e; border: 2px solid #555;
+      position: relative; width: 160px; height: 48px; background: #22222e; border: 2px solid #555;
       border-radius: 6px; color: #fff; display: flex; flex-direction: column; align-items: center;
       justify-content: center; cursor: pointer; overflow: hidden; font-size: 14px;
     }
@@ -19,47 +21,93 @@
       background: rgba(0, 0, 0, 0.72); display: flex; align-items: center;
       justify-content: center; font-size: 18px; font-weight: bold; color: #ffdd55; pointer-events: none;
     }
-    #log { width: 800px; height: 64px; overflow-y: auto; background: #18181f; border: 1px solid #333; margin-top: 10px; padding: 6px; font-size: 13px; box-sizing: border-box; }
+    #log { width: 740px; height: 68px; overflow-y: auto; background: #18181f; border: 1px solid #333; margin-top: 10px; padding: 6px; font-size: 12px; box-sizing: border-box; }
+
+    /* 右侧装备与背包面板 */
+    #right-col { width: 310px; background: #18181f; border: 1px solid #333; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; height: 626px; }
+    .panel-title { font-size: 14px; font-weight: bold; border-bottom: 1px solid #333; padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 12px; color: #ccc; background: #121218; padding: 6px; border-radius: 4px; }
+    .equip-slots { display: flex; flex-direction: column; gap: 6px; }
+    .slot-box { background: #20202b; border: 1px solid #3a3a4a; border-radius: 4px; padding: 6px; font-size: 12px; min-height: 42px; }
+    .slot-label { color: #888; font-size: 11px; margin-bottom: 2px; }
+    #bag-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+    .item-card { background: #22222e; border-left: 3px solid #fff; border-radius: 4px; padding: 6px 8px; font-size: 12px; cursor: pointer; transition: background 0.15s; }
+    .item-card:hover { background: #2d2d3d; }
+    .item-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 3px; }
+    .item-affixes { color: #bbb; font-size: 11px; line-height: 1.4; }
+    .btn-small { background: #333344; color: #eee; border: 1px solid #555; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+    .btn-small:hover { background: #44445a; }
   </style>
 </head>
 <body>
-  <div id="hud">
-    <span>秘境层数: <b id="level">1</b></span>
-    <span>进度: <b id="progress">0</b>%</span>
-    <span>攻击力: <b id="atk">10</b></span>
-    <span>暴击率: <b id="crit">20</b>%</span>
-    <span>生命值: <b id="hp">100</b></span>
+  <div id="main">
+    <!-- 左侧战斗区 -->
+    <div id="left-col">
+      <div id="hud">
+        <span>秘境层数: <b id="level">1</b></span>
+        <span>进度: <b id="progress">0</b>%</span>
+        <span>生命值: <b id="hp">100/100</b></span>
+        <span>金币: <b id="gold" style="color:#ffd700">0</b></span>
+      </div>
+
+      <canvas id="game" width="740" height="460"></canvas>
+
+      <div id="skills">
+        <div class="skill-btn" onclick="castFireball(); this.blur();">
+          <b>🔥 烈焰火球</b><small>按键: 空格 / J</small>
+          <div class="skill-cd" id="cd-fireball"></div>
+        </div>
+        <div class="skill-btn" onclick="castDash(); this.blur();">
+          <b>⚡ 暗影闪现</b><small>按键: Shift / K</small>
+          <div class="skill-cd" id="cd-dash"></div>
+        </div>
+        <div class="skill-btn" onclick="castBerserk(); this.blur();">
+          <b>💢 狂暴姿态</b><small>按键: E / L</small>
+          <div class="skill-cd" id="cd-berserk"></div>
+        </div>
+      </div>
+
+      <div id="log">v0.3 提示：打怪掉落的装备会进入右侧背包，点击装备即可穿戴替换！</div>
+    </div>
+
+    <!-- 右侧装备与背包区 -->
+    <div id="right-col">
+      <div class="panel-title">角色面板</div>
+      <div class="stats-grid">
+        <span>攻击力: <b id="st-atk">10</b></span>
+        <span>暴击率: <b id="st-crit">20%</b></span>
+        <span>攻速加成: <b id="st-spd">0%</b></span>
+        <span>移动速度: <b id="st-move">3.5</b></span>
+        <span>击杀回血: <b id="st-lok">0</b></span>
+        <span>最大生命: <b id="st-hp">100</b></span>
+      </div>
+
+      <div class="panel-title">已穿戴装备</div>
+      <div class="equip-slots">
+        <div class="slot-box" id="slot-weapon"><div class="slot-label">武器</div><span style="color:#666">未穿戴</span></div>
+        <div class="slot-box" id="slot-armor"><div class="slot-label">防具</div><span style="color:#666">未穿戴</span></div>
+        <div class="slot-box" id="slot-ring"><div class="slot-label">戒指</div><span style="color:#666">未穿戴</span></div>
+      </div>
+
+      <div class="panel-title">
+        <span>背包 (<span id="bag-count">0</span>/20)</span>
+        <button class="btn-small" onclick="salvageNonLegendary(); this.blur();">一键分解非传奇</button>
+      </div>
+      <div id="bag-list"></div>
+    </div>
   </div>
-
-  <canvas id="game" width="800" height="480"></canvas>
-
-  <div id="skills">
-    <div class="skill-btn" onclick="castFireball()">
-      <b>🔥 烈焰火球</b><small>按键: 空格 / J</small>
-      <div class="skill-cd" id="cd-fireball"></div>
-    </div>
-    <div class="skill-btn" onclick="castDash()">
-      <b>⚡ 暗影闪现</b><small>按键: Shift / K</small>
-      <div class="skill-cd" id="cd-dash"></div>
-    </div>
-    <div class="skill-btn" onclick="castBerserk()">
-      <b>💢 狂暴姿态</b><small>按键: E / L</small>
-      <div class="skill-cd" id="cd-berserk"></div>
-    </div>
-  </div>
-
-  <div id="log">v0.2 提示：WASD 移动，自动普攻。试试按 空格(火球)、Shift(闪现)、E(狂暴)！</div>
 
   <script>
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
     const logEl = document.getElementById('log');
 
+    const baseStats = { atk: 10, maxHp: 100, critRate: 0.2, atkSpd: 0, speed: 3.5, lifeOnKill: 0 };
     const player = {
-      x: 400, y: 240, r: 14, speed: 3.5,
+      x: 370, y: 230, r: 14,
       hp: 100, maxHp: 100, atk: 10, critRate: 0.2, critDmg: 2.0,
-      fireRate: 450, lastShot: 0,
-      invulnUntil: 0, berserkUntil: 0,
+      fireRate: 450, speed: 3.5, lifeOnKill: 0,
+      lastShot: 0, invulnUntil: 0, berserkUntil: 0,
       lastDirX: 1, lastDirY: 0
     };
 
@@ -69,12 +117,17 @@
       berserk: { cd: 10000, lastUsed: -9999 }
     };
 
+    const equipped = { weapon: null, armor: null, ring: null };
+    let bag = [];
+    let gold = 0;
+    let itemIdCounter = 1;
+
     let level = 1, progress = 0, bossActive = false;
     let enemies = [], bullets = [], effects = [], floatTexts = [], keys = {};
 
     window.addEventListener('keydown', e => {
       const k = e.key.toLowerCase();
-      if (k === ' ') e.preventDefault(); // 防止按空格网页滚动
+      if (k === ' ') e.preventDefault();
       keys[k] = true;
       if (k === ' ' || k === 'j') castFireball();
       if (k === 'shift' || k === 'k') castDash();
@@ -86,6 +139,158 @@
       logEl.innerHTML = `<div style="color:${color}">${text}</div>` + logEl.innerHTML;
     }
 
+    // --- 装备与词条生成系统 ---
+    const SLOTS = [
+      { key: 'weapon', label: '武器', names: ['短剑', '法杖', '战斧', '猎弓'] },
+      { key: 'armor', label: '防具', names: ['皮甲', '法袍', '锁甲', '斗篷'] },
+      { key: 'ring', label: '戒指', names: ['指环', '玺戒', '护符', '魔戒'] }
+    ];
+
+    const RARITIES = [
+      { key: 'common', name: '普通', color: '#ffffff', affixCount: 1, mult: 1.0, gold: 5 },
+      { key: 'magic', name: '魔法', color: '#4da6ff', affixCount: 2, mult: 1.3, gold: 15 },
+      { key: 'rare', name: '稀有', color: '#ffd700', affixCount: 3, mult: 1.7, gold: 35 },
+      { key: 'legendary', name: '传奇', color: '#ff8000', affixCount: 4, mult: 2.4, gold: 100 }
+    ];
+
+    const AFFIX_POOL = [
+      { key: 'atk', label: '攻击力', suffix: '', gen: (lv, m) => Math.max(2, Math.round((3 + lv * 2.5) * m * (0.8 + Math.random() * 0.4))) },
+      { key: 'maxHp', label: '最大生命', suffix: '', gen: (lv, m) => Math.max(10, Math.round((15 + lv * 10) * m * (0.8 + Math.random() * 0.4))) },
+      { key: 'critRate', label: '暴击率', suffix: '%', gen: (lv, m) => Math.min(25, Math.max(2, Math.round((2 + lv * 0.6) * m))) },
+      { key: 'atkSpd', label: '攻速', suffix: '%', gen: (lv, m) => Math.min(40, Math.max(3, Math.round((4 + lv * 0.8) * m))) },
+      { key: 'speed', label: '移速', suffix: '', gen: (lv, m) => Number((0.15 * m + Math.random() * 0.2).toFixed(2)) },
+      { key: 'lifeOnKill', label: '击杀回血', suffix: '', gen: (lv, m) => Math.max(1, Math.round((1 + lv * 0.8) * m)) }
+    ];
+
+    function generateItem(isBoss) {
+      const roll = Math.random();
+      let rarity = RARITIES[0];
+      if (isBoss || roll > 0.90) rarity = RARITIES[3];
+      else if (roll > 0.70) rarity = RARITIES[2];
+      else if (roll > 0.40) rarity = RARITIES[1];
+
+      const slotObj = SLOTS[Math.floor(Math.random() * SLOTS.length)];
+      const baseName = slotObj.names[Math.floor(Math.random() * slotObj.names.length)];
+
+      // 随机抽取不重复词条
+      const pool = [...AFFIX_POOL].sort(() => Math.random() - 0.5);
+      const affixes = pool.slice(0, rarity.affixCount).map(a => ({
+        key: a.key,
+        label: a.label,
+        suffix: a.suffix,
+        val: a.gen(level, rarity.mult)
+      }));
+
+      return {
+        id: itemIdCounter++,
+        name: `${rarity.name}${baseName} (Lv.${level})`,
+        slot: slotObj.key,
+        slotLabel: slotObj.label,
+        rarity,
+        affixes
+      };
+    }
+
+    function recalcStats() {
+      let atk = baseStats.atk;
+      let maxHp = baseStats.maxHp;
+      let critPct = baseStats.critRate * 100;
+      let atkSpd = baseStats.atkSpd;
+      let speed = baseStats.speed;
+      let lifeOnKill = baseStats.lifeOnKill;
+
+      Object.values(equipped).forEach(item => {
+        if (!item) return;
+        item.affixes.forEach(a => {
+          if (a.key === 'atk') atk += a.val;
+          if (a.key === 'maxHp') maxHp += a.val;
+          if (a.key === 'critRate') critPct += a.val;
+          if (a.key === 'atkSpd') atkSpd += a.val;
+          if (a.key === 'speed') speed += a.val;
+          if (a.key === 'lifeOnKill') lifeOnKill += a.val;
+        });
+      });
+
+      const hpRatio = player.hp / player.maxHp;
+      player.atk = atk;
+      player.maxHp = maxHp;
+      player.hp = Math.min(maxHp, Math.max(1, Math.round(maxHp * hpRatio)));
+      player.critRate = Math.min(0.95, critPct / 100);
+      player.fireRate = Math.max(110, Math.round(450 / (1 + atkSpd / 100)));
+      player.speed = Number(speed.toFixed(2));
+      player.lifeOnKill = lifeOnKill;
+
+      document.getElementById('st-atk').innerText = player.atk;
+      document.getElementById('st-crit').innerText = Math.round(player.critRate * 100) + '%';
+      document.getElementById('st-spd').innerText = atkSpd + '%';
+      document.getElementById('st-move').innerText = player.speed;
+      document.getElementById('st-lok').innerText = player.lifeOnKill;
+      document.getElementById('st-hp').innerText = player.maxHp;
+    }
+
+    function equipItem(id) {
+      const idx = bag.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const item = bag.splice(idx, 1)[0];
+      const old = equipped[item.slot];
+      if (old) bag.unshift(old);
+      equipped[item.slot] = item;
+      recalcStats();
+      renderInventory();
+    }
+
+    function salvageNonLegendary() {
+      let gained = 0, count = 0;
+      bag = bag.filter(item => {
+        if (item.rarity.key !== 'legendary') {
+          gained += item.rarity.gold;
+          count++;
+          return false;
+        }
+        return true;
+      });
+      if (count > 0) {
+        gold += gained;
+        addLog(`一键分解了 ${count} 件装备，获得 ${gained} 金币。`, '#ffd700');
+        renderInventory();
+      }
+    }
+
+    function formatAffixes(affixes) {
+      return affixes.map(a => `${a.label} +${a.val}${a.suffix}`).join(' | ');
+    }
+
+    function renderInventory() {
+      ['weapon', 'armor', 'ring'].forEach(slot => {
+        const el = document.getElementById('slot-' + slot);
+        const label = SLOTS.find(s => s.key === slot).label;
+        const item = equipped[slot];
+        if (!item) {
+          el.innerHTML = `<div class="slot-label">${label}</div><span style="color:#666">未穿戴</span>`;
+        } else {
+          el.innerHTML = `
+            <div class="slot-label">${label}</div>
+            <div style="color:${item.rarity.color}; font-weight:bold;">${item.name}</div>
+            <div class="item-affixes">${formatAffixes(item.affixes)}</div>
+          `;
+        }
+      });
+
+      document.getElementById('bag-count').innerText = bag.length;
+      document.getElementById('gold').innerText = gold;
+      const bagEl = document.getElementById('bag-list');
+      bagEl.innerHTML = bag.map(item => `
+        <div class="item-card" style="border-left-color:${item.rarity.color}" onclick="equipItem(${item.id})">
+          <div class="item-header">
+            <span style="color:${item.rarity.color}">${item.name}</span>
+            <span style="color:#888; font-weight:normal;">[${item.slotLabel}]</span>
+          </div>
+          <div class="item-affixes">${formatAffixes(item.affixes)}</div>
+        </div>
+      `).join('');
+    }
+
+    // --- 战斗与技能逻辑 ---
     function spawnFloatText(x, y, text, isCrit = false) {
       floatTexts.push({
         x: x + (Math.random() - 0.5) * 16,
@@ -93,7 +298,7 @@
         text: isCrit ? text + '!' : String(text),
         color: isCrit ? '#ffdd00' : '#ffffff',
         size: isCrit ? 20 : 14,
-        life: 38,
+        life: 36,
         vy: isCrit ? -1.4 : -0.9
       });
     }
@@ -105,33 +310,26 @@
       );
     }
 
-    // 技能 1：烈焰火球
     function castFireball() {
       const now = performance.now();
       if (now - skills.fireball.lastUsed < skills.fireball.cd) return;
       const target = getNearestEnemy();
       const angle = target ? Math.atan2(target.y - player.y, target.x - player.x) : Math.atan2(player.lastDirY, player.lastDirX);
-      bullets.push({
-        x: player.x, y: player.y,
-        vx: Math.cos(angle) * 8.5, vy: Math.sin(angle) * 8.5,
-        r: 10, isFireball: true
-      });
+      bullets.push({ x: player.x, y: player.y, vx: Math.cos(angle) * 8.5, vy: Math.sin(angle) * 8.5, r: 10, isFireball: true });
       skills.fireball.lastUsed = now;
     }
 
-    // 技能 2：暗影闪现
     function castDash() {
       const now = performance.now();
       if (now - skills.dash.lastUsed < skills.dash.cd) return;
       effects.push({ x: player.x, y: player.y, r: 16, maxR: 34, color: 'rgba(100,200,255,0.6)', life: 15, maxLife: 15 });
       const dist = 120;
-      player.x = Math.max(player.r, Math.min(800 - player.r, player.x + player.lastDirX * dist));
-      player.y = Math.max(player.r, Math.min(480 - player.r, player.y + player.lastDirY * dist));
-      player.invulnUntil = now + 450; // 0.45秒无敌
+      player.x = Math.max(player.r, Math.min(740 - player.r, player.x + player.lastDirX * dist));
+      player.y = Math.max(player.r, Math.min(460 - player.r, player.y + player.lastDirY * dist));
+      player.invulnUntil = now + 450;
       skills.dash.lastUsed = now;
     }
 
-    // 技能 3：狂暴姿态
     function castBerserk() {
       const now = performance.now();
       if (now - skills.berserk.lastUsed < skills.berserk.cd) return;
@@ -142,9 +340,9 @@
 
     function spawnEnemy(isBoss = false) {
       const edge = Math.floor(Math.random() * 4);
-      let x = edge === 0 ? 0 : edge === 1 ? 800 : Math.random() * 800;
-      let y = edge === 2 ? 0 : edge === 3 ? 480 : Math.random() * 480;
-      const baseHp = 24 * Math.pow(1.4, level - 1);
+      let x = edge === 0 ? 0 : edge === 1 ? 740 : Math.random() * 740;
+      let y = edge === 2 ? 0 : edge === 3 ? 460 : Math.random() * 460;
+      const baseHp = 24 * Math.pow(1.42, level - 1);
       enemies.push({
         x, y,
         r: isBoss ? 28 : 12,
@@ -158,7 +356,7 @@
 
     function dealDamage(enemy, multiplier = 1) {
       const now = performance.now();
-      const curCritRate = player.critRate + (now < player.berserkUntil ? 0.3 : 0);
+      const curCritRate = Math.min(1, player.critRate + (now < player.berserkUntil ? 0.3 : 0));
       const isCrit = Math.random() < curCritRate;
       const dmg = Math.round(player.atk * multiplier * (isCrit ? player.critDmg : 1));
       enemy.hp -= dmg;
@@ -168,14 +366,15 @@
 
     function dropLoot(isBoss) {
       if (!isBoss && Math.random() > 0.35) return;
-      const roll = Math.random();
-      let rarity = { name: '普通', color: '#ffffff', bonus: 2 * level };
-      if (roll > 0.9 || isBoss) rarity = { name: '传奇', color: '#ff8000', bonus: 12 * level };
-      else if (roll > 0.7) rarity = { name: '稀有', color: '#ffd700', bonus: 6 * level };
-      else if (roll > 0.4) rarity = { name: '魔法', color: '#4da6ff', bonus: 4 * level };
-
-      player.atk += rarity.bonus;
-      addLog(`获得【${rarity.name}装备】！攻击力 +${rarity.bonus}（当前: ${player.atk}）`, rarity.color);
+      const item = generateItem(isBoss);
+      if (bag.length >= 20) {
+        gold += item.rarity.gold;
+        addLog(`背包已满！【${item.name}】自动分解为 ${item.rarity.gold} 金币。`, '#aaa');
+      } else {
+        bag.unshift(item);
+        addLog(`掉落【${item.name}】！已放入右侧背包。`, item.rarity.color);
+      }
+      renderInventory();
     }
 
     setInterval(() => {
@@ -198,7 +397,6 @@
     }
 
     function update(now) {
-      // 1. 角色移动与朝向记录
       let dx = 0, dy = 0;
       if (keys['w'] || keys['arrowup']) dy -= 1;
       if (keys['s'] || keys['arrowdown']) dy += 1;
@@ -211,10 +409,9 @@
         player.x += dx * player.speed;
         player.y += dy * player.speed;
       }
-      player.x = Math.max(player.r, Math.min(800 - player.r, player.x));
-      player.y = Math.max(player.r, Math.min(480 - player.r, player.y));
+      player.x = Math.max(player.r, Math.min(740 - player.r, player.x));
+      player.y = Math.max(player.r, Math.min(460 - player.r, player.y));
 
-      // 2. 自动索敌普攻
       const curFireRate = now < player.berserkUntil ? player.fireRate / 2 : player.fireRate;
       const nearest = getNearestEnemy();
       if (nearest && now - player.lastShot > curFireRate) {
@@ -223,11 +420,10 @@
         player.lastShot = now;
       }
 
-      // 3. 子弹移动与碰撞检测（倒序遍历避免漏判）
       for (let bi = bullets.length - 1; bi >= 0; bi--) {
         const b = bullets[bi];
         b.x += b.vx; b.y += b.vy;
-        if (b.x < -20 || b.x > 820 || b.y < -20 || b.y > 500) {
+        if (b.x < -20 || b.x > 760 || b.y < -20 || b.y > 480) {
           bullets.splice(bi, 1);
           continue;
         }
@@ -237,7 +433,6 @@
           if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + b.r) {
             hit = true;
             if (b.isFireball) {
-              // 火球范围爆炸
               effects.push({ x: b.x, y: b.y, r: 10, maxR: 85, color: 'rgba(255,100,20,0.65)', life: 16, maxLife: 16 });
               for (let k = enemies.length - 1; k >= 0; k--) {
                 if (Math.hypot(b.x - enemies[k].x, b.y - enemies[k].y) <= 85 + enemies[k].r) {
@@ -253,12 +448,14 @@
         if (hit) bullets.splice(bi, 1);
       }
 
-      // 4. 清理死亡怪物与秘境进度
       for (let ei = enemies.length - 1; ei >= 0; ei--) {
         const e = enemies[ei];
         if (e.hitFlash > 0) e.hitFlash--;
         if (e.hp <= 0) {
           enemies.splice(ei, 1);
+          if (player.lifeOnKill > 0) {
+            player.hp = Math.min(player.maxHp, player.hp + player.lifeOnKill);
+          }
           dropLoot(e.isBoss);
           if (e.isBoss) {
             bossActive = false; level++; progress = 0; player.hp = player.maxHp;
@@ -273,7 +470,6 @@
         }
       }
 
-      // 5. 怪物追击与玩家受伤
       const isInvuln = now < player.invulnUntil;
       enemies.forEach(e => {
         const angle = Math.atan2(player.y - e.y, player.x - e.x);
@@ -282,13 +478,12 @@
         if (!isInvuln && Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r) {
           player.hp = Math.max(0, player.hp - 0.5);
           if (player.hp <= 0) {
-            alert(`你在第 ${level} 层阵亡了！点击确定重新挑战。`);
+            alert(`你在第 ${level} 层阵亡了！点击确定重新挑战（保留已穿戴装备）。`);
             player.hp = player.maxHp; enemies = []; progress = 0; bossActive = false;
           }
         }
       });
 
-      // 6. 更新特效与伤害飘字
       for (let i = effects.length - 1; i >= 0; i--) {
         effects[i].life--;
         effects[i].r += (effects[i].maxR - effects[i].r) * 0.25;
@@ -300,20 +495,15 @@
         if (floatTexts[i].life <= 0) floatTexts.splice(i, 1);
       }
 
-      // 7. 刷新界面数值
-      const curCritPct = Math.round((player.critRate + (now < player.berserkUntil ? 0.3 : 0)) * 100);
       document.getElementById('level').innerText = level;
       document.getElementById('progress').innerText = progress;
-      document.getElementById('atk').innerText = player.atk;
-      document.getElementById('crit').innerText = curCritPct;
-      document.getElementById('hp').innerText = Math.ceil(player.hp);
+      document.getElementById('hp').innerText = `${Math.ceil(player.hp)}/${player.maxHp}`;
       updateSkillUI(now);
     }
 
     function draw(now) {
-      ctx.clearRect(0, 0, 800, 480);
+      ctx.clearRect(0, 0, 740, 460);
 
-      // 画技能特效圈
       effects.forEach(ef => {
         ctx.save();
         ctx.globalAlpha = ef.life / ef.maxLife;
@@ -322,7 +512,6 @@
         ctx.restore();
       });
 
-      // 画玩家（狂暴红圈 + 闪现半透明）
       ctx.save();
       if (now < player.berserkUntil) {
         ctx.strokeStyle = '#ff3333'; ctx.lineWidth = 4;
@@ -333,13 +522,11 @@
       ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
-      // 画子弹与火球
       bullets.forEach(b => {
         ctx.fillStyle = b.isFireball ? '#ff5500' : '#ffcc00';
         ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
       });
 
-      // 画怪物与受击闪白
       enemies.forEach(e => {
         ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : (e.isBoss ? '#cc33ff' : '#ff4444');
         ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
@@ -347,7 +534,6 @@
         ctx.fillStyle = '#0f0'; ctx.fillRect(e.x - 15, e.y - e.r - 8, 30 * Math.max(0, e.hp / e.maxHp), 4);
       });
 
-      // 画伤害飘字
       floatTexts.forEach(t => {
         ctx.save();
         ctx.globalAlpha = Math.min(1, t.life / 15);
@@ -359,6 +545,8 @@
       });
     }
 
+    recalcStats();
+    renderInventory();
     function loop(now) { update(now); draw(now); requestAnimationFrame(loop); }
     requestAnimationFrame(loop);
   </script>
