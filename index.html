@@ -423,7 +423,7 @@
     let selectedBagId = null;
 
     // =========================================================================
-    // 3. 输入控制（虚拟摇杆：触屏/鼠标拖动 + WASD 备用）
+   // 3. 输入控制（修复版：支持物理按键防中文输入法卡死 + 摇杆防丢帧重置）
     // =========================================================================
     function getCanvasPos(e) {
       const rect = canvas.getBoundingClientRect();
@@ -433,9 +433,16 @@
       };
     }
 
+    function resetAllInputs() {
+      joy.active = false; joy.pointerId = null; joy.dx = 0; joy.dy = 0;
+      keys = {};
+    }
+
     canvas.addEventListener('pointerdown', e => {
       if (isPaused) return;
-      canvas.setPointerCapture(e.pointerId);
+      if (e.pointerType === 'mouse' && e.button !== 0) return; // 仅响应鼠标左键或触屏
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       const p = getCanvasPos(e);
       joy.active = true;
       joy.pointerId = e.pointerId;
@@ -467,14 +474,27 @@
     }
     canvas.addEventListener('pointerup', releaseJoystick);
     canvas.addEventListener('pointercancel', releaseJoystick);
+    canvas.addEventListener('lostpointercapture', resetAllInputs);
+    canvas.addEventListener('contextmenu', e => { e.preventDefault(); resetAllInputs(); });
+    window.addEventListener('blur', resetAllInputs);
 
+    // 改用物理键码 e.code，彻底避免中文输入法导致 WASD 失灵
+    const KEY_MAP = {
+      KeyW: 'w', KeyS: 's', KeyA: 'a', KeyD: 'd',
+      ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright'
+    };
     window.addEventListener('keydown', e => {
-      const k = e.key.toLowerCase();
-      if (k === 'escape' && isPaused) { closeModals(); return; }
-      keys[k] = true;
+      if (e.code === 'Escape' && isPaused) { closeModals(); return; }
+      const mapped = KEY_MAP[e.code];
+      if (mapped) {
+        e.preventDefault();
+        keys[mapped] = true;
+      }
     });
-    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-
+    window.addEventListener('keyup', e => {
+      const mapped = KEY_MAP[e.code];
+      if (mapped) keys[mapped] = false;
+    });
     // =========================================================================
     // 4. 按钮、设置、背包与对比弹窗交互
     // =========================================================================
