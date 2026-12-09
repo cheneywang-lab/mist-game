@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>迷雾秘境 v0.5 - 竖屏战斗版</title>
+  <title>迷雾秘境 v0.5.2 - 竖屏战斗版</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -862,6 +862,7 @@
           if (!bossActive && progress >= 100) {
             bossActive = true; enemies = []; spawnEnemy('boss');
             screenShake = 7;
+            break;
           }
         }
       }
