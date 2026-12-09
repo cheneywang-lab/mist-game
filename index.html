@@ -2,41 +2,70 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>迷雾秘境 v0.3</title>
+  <title>迷雾秘境 v0.4 - 武器系统复刻</title>
   <style>
-    body { margin: 0; background: #111; color: #eee; font-family: sans-serif; display: flex; justify-content: center; padding: 14px; user-select: none; }
-    #main { display: flex; gap: 16px; align-items: flex-start; }
+    body { margin: 0; background: #101015; color: #eee; font-family: sans-serif; display: flex; justify-content: center; padding: 12px; user-select: none; }
+    #main { display: flex; gap: 14px; align-items: flex-start; }
     #left-col { display: flex; flex-direction: column; align-items: center; }
-    #hud { width: 740px; display: flex; justify-content: space-between; padding: 8px 4px; font-size: 14px; background: #18181f; border: 1px solid #333; margin-bottom: 8px; box-sizing: border-box; }
-    canvas { background: #1a1a24; border: 2px solid #444; box-shadow: 0 0 20px #000; }
-    #skills { width: 740px; display: flex; gap: 12px; margin-top: 10px; justify-content: center; }
+    #hud { width: 680px; display: flex; justify-content: space-between; padding: 8px 10px; font-size: 13px; background: #181820; border: 1px solid #333; margin-bottom: 8px; box-sizing: border-box; }
+    canvas { background: #1a1a24; border: 2px solid #444; box-shadow: 0 0 18px #000; }
+    #skills { width: 680px; display: flex; gap: 10px; margin-top: 8px; justify-content: center; }
     .skill-btn {
-      position: relative; width: 160px; height: 48px; background: #22222e; border: 2px solid #555;
+      position: relative; width: 150px; height: 46px; background: #22222e; border: 2px solid #555;
       border-radius: 6px; color: #fff; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; cursor: pointer; overflow: hidden; font-size: 14px;
+      justify-content: center; cursor: pointer; overflow: hidden; font-size: 13px;
     }
     .skill-btn small { color: #aaa; font-size: 11px; }
     .skill-cd {
       position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
       background: rgba(0, 0, 0, 0.72); display: flex; align-items: center;
-      justify-content: center; font-size: 18px; font-weight: bold; color: #ffdd55; pointer-events: none;
+      justify-content: center; font-size: 16px; font-weight: bold; color: #ffdd55; pointer-events: none;
     }
-    #log { width: 740px; height: 68px; overflow-y: auto; background: #18181f; border: 1px solid #333; margin-top: 10px; padding: 6px; font-size: 12px; box-sizing: border-box; }
+    #log { width: 680px; height: 68px; overflow-y: auto; background: #181820; border: 1px solid #333; margin-top: 8px; padding: 6px; font-size: 12px; box-sizing: border-box; line-height: 1.45; }
 
-    /* 右侧装备与背包面板 */
-    #right-col { width: 310px; background: #18181f; border: 1px solid #333; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; height: 626px; }
-    .panel-title { font-size: 14px; font-weight: bold; border-bottom: 1px solid #333; padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 12px; color: #ccc; background: #121218; padding: 6px; border-radius: 4px; }
-    .equip-slots { display: flex; flex-direction: column; gap: 6px; }
-    .slot-box { background: #20202b; border: 1px solid #3a3a4a; border-radius: 4px; padding: 6px; font-size: 12px; min-height: 42px; }
-    .slot-label { color: #888; font-size: 11px; margin-bottom: 2px; }
+    /* 右侧武器与背包面板 */
+    #right-col { width: 340px; background: #181820; border: 1px solid #333; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; height: 598px; }
+    .panel-title { font-size: 13px; font-weight: bold; border-bottom: 1px solid #333; padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 12px; color: #ccc; background: #121218; padding: 7px; border-radius: 4px; }
+    .btn-row { display: flex; gap: 6px; }
+    .btn-small { background: #2c2c3d; color: #eee; border: 1px solid #555; border-radius: 4px; padding: 4px 8px; font-size: 11px; cursor: pointer; }
+    .btn-small:hover { background: #3e3e55; }
+    .btn-primary { background: #2b5c8f; border-color: #4da6ff; }
+    .btn-primary:hover { background: #3672b0; }
+    .btn-danger { background: #6b2626; border-color: #cc4444; }
+    .btn-danger:hover { background: #8c3232; }
+
+    /* 武器卡片与品质样式 */
+    .weapon-card { background: #20202b; border: 1px solid #444; border-left: 4px solid #fff; border-radius: 4px; padding: 7px 8px; font-size: 12px; position: relative; }
+    .weapon-card.clickable { cursor: pointer; transition: background 0.15s; }
+    .weapon-card.clickable:hover { background: #2b2b3a; }
+    .q-ancient { border: 2px double #ffcc33 !important; box-shadow: inset 0 0 8px rgba(255, 170, 0, 0.25); }
+    .q-primal { border: 2px solid #ff2222 !important; box-shadow: 0 0 10px rgba(255, 34, 34, 0.45), inset 0 0 10px rgba(255, 34, 34, 0.25); }
+    .primal-badge { background: #ff2222; color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 3px; margin-left: 4px; font-weight: bold; }
+    .affix-line { font-size: 11px; line-height: 1.45; display: flex; justify-content: space-between; }
+    .cat-A { color: #ff9933; font-weight: bold; }
+    .cat-B { color: #66ccff; }
+    .cat-C { color: #88ee88; }
+    .cat-P { color: #ff4d4d; font-weight: bold; }
     #bag-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
-    .item-card { background: #22222e; border-left: 3px solid #fff; border-radius: 4px; padding: 6px 8px; font-size: 12px; cursor: pointer; transition: background 0.15s; }
-    .item-card:hover { background: #2d2d3d; }
-    .item-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 3px; }
-    .item-affixes { color: #bbb; font-size: 11px; line-height: 1.4; }
-    .btn-small { background: #333344; color: #eee; border: 1px solid #555; border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
-    .btn-small:hover { background: #44445a; }
+
+    /* 武器并排对比弹窗 */
+    #compare-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      justify-content: center; align-items: center; z-index: 100;
+    }
+    #compare-box {
+      width: 720px; background: #181822; border: 2px solid #555; border-radius: 8px;
+      padding: 16px; box-shadow: 0 0 30px #000;
+    }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; }
+    .compare-col { background: #12121a; border: 1px solid #333; border-radius: 6px; padding: 10px; }
+    .metric-box { background: #1d1d29; border-radius: 4px; padding: 8px; margin-top: 8px; font-size: 12px; line-height: 1.6; }
+    .diff-up { color: #00ff88; font-weight: bold; }
+    .diff-down { color: #ff4d4d; font-weight: bold; }
+    .diff-same { color: #aaa; }
+    .formula-note { font-size: 11px; color: #999; background: #111118; padding: 8px; border-radius: 4px; border-left: 3px solid #ff9933; margin-bottom: 12px; line-height: 1.5; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
   </style>
 </head>
 <body>
@@ -46,11 +75,12 @@
       <div id="hud">
         <span>秘境层数: <b id="level">1</b></span>
         <span>进度: <b id="progress">0</b>%</span>
-        <span>生命值: <b id="hp">100/100</b></span>
+        <span>生命: <b id="hp">100/100</b></span>
         <span>金币: <b id="gold" style="color:#ffd700">0</b></span>
+        <span>材料: <b id="mat" style="color:#66ccff">0</b></span>
       </div>
 
-      <canvas id="game" width="740" height="460"></canvas>
+      <canvas id="game" width="680" height="440"></canvas>
 
       <div id="skills">
         <div class="skill-btn" onclick="castFireball(); this.blur();">
@@ -67,33 +97,51 @@
         </div>
       </div>
 
-      <div id="log">v0.3 提示：打怪掉落的装备会进入右侧背包，点击装备即可穿戴替换！</div>
+      <div id="log">v0.4 提示：击败紫色精英怪或 Boss 必掉武器！点击右侧背包武器可暂停并进行乘区伤害对比。</div>
     </div>
 
-    <!-- 右侧装备与背包区 -->
+    <!-- 右侧武器实验室 -->
     <div id="right-col">
-      <div class="panel-title">角色面板</div>
+      <div class="panel-title">
+        <span>当前战力（含模拟其他部位底数）</span>
+      </div>
       <div class="stats-grid">
-        <span>攻击力: <b id="st-atk">10</b></span>
-        <span>暴击率: <b id="st-crit">20%</b></span>
-        <span>攻速加成: <b id="st-spd">0%</b></span>
-        <span>移动速度: <b id="st-move">3.5</b></span>
-        <span>击杀回血: <b id="st-lok">0</b></span>
-        <span>最大生命: <b id="st-hp">100</b></span>
+        <span>核心暴击伤: <b id="st-critdmg" style="color:#ffdd55">0</b></span>
+        <span>期望 DPS: <b id="st-dps" style="color:#00ff88">0</b></span>
+        <span>总精伤: <b id="st-elite">50%</b></span>
+        <span>狂怒之魂: <b id="st-fury" style="color:#888">未激活</b></span>
       </div>
 
-      <div class="panel-title">已穿戴装备</div>
-      <div class="equip-slots">
-        <div class="slot-box" id="slot-weapon"><div class="slot-label">武器</div><span style="color:#666">未穿戴</span></div>
-        <div class="slot-box" id="slot-armor"><div class="slot-label">防具</div><span style="color:#666">未穿戴</span></div>
-        <div class="slot-box" id="slot-ring"><div class="slot-label">戒指</div><span style="color:#666">未穿戴</span></div>
-      </div>
+      <div class="panel-title">已装备武器</div>
+      <div id="equipped-slot"></div>
 
       <div class="panel-title">
-        <span>背包 (<span id="bag-count">0</span>/20)</span>
-        <button class="btn-small" onclick="salvageNonLegendary(); this.blur();">一键分解非传奇</button>
+        <span>武器背包 (<span id="bag-count">0</span>/20)</span>
+        <div class="btn-row">
+          <button class="btn-small btn-primary" onclick="simulateDrop(); this.blur();">🎲 模拟掉落</button>
+          <button class="btn-small" onclick="salvageBelowLegendary(); this.blur();">分解紫及以下</button>
+        </div>
       </div>
       <div id="bag-list"></div>
+    </div>
+  </div>
+
+  <!-- 并排武器对比弹窗 -->
+  <div id="compare-modal">
+    <div id="compare-box">
+      <div class="panel-title" style="font-size:15px;">
+        <span>⚔️ 武器属性与乘区对比（战斗已暂停）</span>
+        <button class="btn-small" onclick="closeCompareModal()">关闭 (ESC)</button>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-col" id="cmp-left"></div>
+        <div class="compare-col" id="cmp-right"></div>
+      </div>
+      <div class="formula-note" id="cmp-analysis"></div>
+      <div class="modal-actions">
+        <button class="btn-small btn-danger" onclick="salvageSelected()">🔨 分解此武器</button>
+        <button class="btn-small btn-primary" onclick="equipSelected()">✅ 装备此武器</button>
+      </div>
     </div>
   </div>
 
@@ -102,31 +150,398 @@
     const ctx = canvas.getContext('2d');
     const logEl = document.getElementById('log');
 
-    const baseStats = { atk: 10, maxHp: 100, critRate: 0.2, atkSpd: 0, speed: 3.5, lifeOnKill: 0 };
-    const player = {
-      x: 370, y: 230, r: 14,
-      hp: 100, maxHp: 100, atk: 10, critRate: 0.2, critDmg: 2.0,
-      fireRate: 450, speed: 3.5, lifeOnKill: 0,
-      lastShot: 0, invulnUntil: 0, berserkUntil: 0,
-      lastDirX: 1, lastDirY: 0
+    // =========================================================================
+    // 1. 武器系统核心配置（严格对应 PRD 第 4~7 节）
+    // =========================================================================
+
+    // 模拟其他部位固定隐藏底数（4B：用于体现加法稀释，并支持太古武器触发 >=70% 精伤的狂怒之魂）
+    const OTHER_GEAR_BASE = {
+      baseAtk: 100,
+      critRate: 0.45,      // 其他部位提供 45% 暴击率
+      critDmg: 1.00,       // 其他部位提供 100% 暴击伤害
+      dmgBonus: 0.00,      // 独立伤害加成默认 0%
+      eliteDmg: 0.50,      // 其他部位提供 50% 对精英伤害（配合太古 12% + 词条 >=8% 即可达 70%）
+      additiveDmg: 1.50,   // 其他部位提供 150% 加法区伤害（体现元素/物理/近远稀释）
+      atkSpd: 0.20,        // 基础攻速加成 20%
+      atkPct: 0.30,        // 其他部位攻击百分比 30%
+      equipMult: 1.2,      // 装备特性倍率（公式占位）
+      skillMult: 2.5       // 核心技能倍率（公式占位）
     };
 
+    const QUALITIES = [
+      { key: 'common',    name: '普通', color: '#ffffff', atkMin: 80,  atkMax: 110, affixCount: 1, weight: 30, gold: 5,   mat: 1 },
+      { key: 'rare',      name: '魔法', color: '#4da6ff', atkMin: 115, atkMax: 155, affixCount: 2, weight: 28, gold: 12,  mat: 2 },
+      { key: 'epic',      name: '稀有', color: '#c060ff', atkMin: 160, atkMax: 210, affixCount: 3, weight: 22, gold: 25,  mat: 5 },
+      { key: 'legendary', name: '传奇', color: '#ff8000', atkMin: 220, atkMax: 285, affixCount: 4, weight: 12, gold: 60,  mat: 15 },
+      { key: 'ancient',   name: '远古', color: '#ff5500', atkMin: 310, atkMax: 390, affixCount: 4, weight: 6,  gold: 150, mat: 40 },
+      { key: 'primal',    name: '太古', color: '#ff2222', atkMin: 430, atkMax: 500, affixCount: 4, weight: 2,  gold: 300, mat: 100 }
+    ];
+
+    const WEAPON_NAMES = ['迷雾长弓', '裂魂巨剑', '秘境法杖', '暗影双弩', '灾厄战斧', '圣光权杖'];
+
+    // A: 乘法核心词条, B: 加法稀释词条, C: 功能词条
+    const AFFIX_POOL = [
+      // A 类
+      { key: 'dmgBonus',   cat: 'A', label: '伤害加成',     min: 8,  max: 15,   legendaryOnly: true },
+      { key: 'eliteDmg',   cat: 'A', label: '对精英伤害',   min: 10, max: 20,   legendaryOnly: true },
+      { key: 'critDmg',    cat: 'A', label: '暴击伤害',     min: 25, max: 36.5, legendaryOnly: false },
+      // B 类
+      { key: 'elemDmg',    cat: 'B', label: '元素伤害',     min: 15, max: 20.5, legendaryOnly: false },
+      { key: 'physDmg',    cat: 'B', label: '物理伤害',     min: 15, max: 20.5, legendaryOnly: false },
+      { key: 'rangeDmg',   cat: 'B', label: '近战/远程伤害', min: 15, max: 20.5, legendaryOnly: false },
+      // C 类
+      { key: 'critRate',   cat: 'C', label: '暴击率',       min: 10, max: 12.5, legendaryOnly: false },
+      { key: 'cdr',        cat: 'C', label: '冷却缩减',     min: 7,  max: 9,    legendaryOnly: false },
+      { key: 'atkSpd',     cat: 'C', label: '攻击速度',     min: 12, max: 15,   legendaryOnly: false },
+      { key: 'atkPct',     cat: 'C', label: '攻击百分比',   min: 18, max: 22,   legendaryOnly: false }
+    ];
+
+    let weaponIdCounter = 1;
+
+    function rollQuality(minIndex = 0) {
+      const pool = QUALITIES.slice(minIndex);
+      const total = pool.reduce((s, q) => s + q.weight, 0);
+      let r = Math.random() * total;
+      for (const q of pool) {
+        r -= q.weight;
+        if (r <= 0) return q;
+      }
+      return pool[0];
+    }
+
+    function rollAffixValue(def, wLevel) {
+      // 等级影响词条数值区间（1级偏下限，100级可达满值）
+      const lvFactor = 0.25 + 0.75 * (wLevel / 100);
+      const span = def.max - def.min;
+      const val = def.min + span * lvFactor * (0.4 + Math.random() * 0.6);
+      return Number(Math.min(def.max, val).toFixed(1));
+    }
+
+    function generateWeapon(riftLevel, forceMinQualityIdx = 0) {
+      const q = rollQuality(forceMinQualityIdx);
+      const isLegPlus = ['legendary', 'ancient', 'primal'].includes(q.key);
+      // 武器等级：1~100，且不超过当前秘境层数
+      const maxLv = Math.min(100, riftLevel);
+      const wLevel = Math.max(1, maxLv - Math.floor(Math.random() * Math.min(3, maxLv)));
+
+      // 基础攻击：品质区间 * 等级成长系数
+      const lvAtkMult = 1 + (wLevel - 1) * 0.04;
+      const baseAtk = Math.round((q.atkMin + Math.random() * (q.atkMax - q.atkMin)) * lvAtkMult);
+
+      // 2B 规则：太古固定 2 个神铸槽位 + 2 条随机词条；其余品质按 affixCount 随机
+      const randomCount = q.key === 'primal' ? 2 : q.affixCount;
+      const allowedPool = AFFIX_POOL.filter(a => isLegPlus || !a.legendaryOnly);
+
+      const chosen = [];
+      // 传奇及以上至少 1 条 A 类词条
+      if (isLegPlus) {
+        const catAPool = allowedPool.filter(a => a.cat === 'A');
+        const firstA = catAPool[Math.floor(Math.random() * catAPool.length)];
+        chosen.push(firstA);
+      }
+
+      const remainingPool = allowedPool.filter(a => !chosen.includes(a)).sort(() => Math.random() - 0.5);
+      while (chosen.length < randomCount && remainingPool.length > 0) {
+        chosen.push(remainingPool.pop());
+      }
+
+      const affixes = chosen.map(def => ({
+        key: def.key,
+        cat: def.cat,
+        label: def.label,
+        value: rollAffixValue(def, wLevel)
+      }));
+
+      // PRD 第 7 节：太古武器神铸接口占位
+      const primalSlots = q.key === 'primal' ? {
+        slot8:  { type: 'eliteDamage', value: 0.12 },
+        slot20: { type: 'furySoul', active: false }
+      } : null;
+
+      const baseName = WEAPON_NAMES[Math.floor(Math.random() * WEAPON_NAMES.length)];
+      return {
+        id: weaponIdCounter++,
+        name: `${q.name}·${baseName}`,
+        level: wLevel,
+        quality: q,
+        baseAtk,
+        affixes,
+        primalSlots
+      };
+    }
+
+    // PRD 第 7 节：狂怒之魂条件判断函数（函数级验证）
+    function evaluateFurySoul(weapon) {
+      let totalElite = OTHER_GEAR_BASE.eliteDmg;
+      if (weapon) {
+        weapon.affixes.forEach(a => { if (a.key === 'eliteDmg') totalElite += a.value / 100; });
+        if (weapon.primalSlots && weapon.primalSlots.slot8) {
+          totalElite += weapon.primalSlots.slot8.value;
+        }
+      }
+      let furyActive = false;
+      let furyBonusDmg = 0;
+      if (weapon && weapon.primalSlots && weapon.primalSlots.slot20) {
+        furyActive = totalElite >= 0.70;
+        weapon.primalSlots.slot20.active = furyActive;
+        if (furyActive) {
+          const excess = Math.max(0, totalElite - 0.70);
+          furyBonusDmg = Math.floor((excess * 100) / 2) * 0.03; // 每多 2% 精伤额外 +3% 伤害加成
+        }
+      }
+      return { totalElite, furyActive, furyBonusDmg };
+    }
+
+    // PRD 第 6 节：简化伤害公式 + 综合期望 DPS（5A）
+    function calcWeaponMetrics(weapon) {
+      const wAtk = weapon ? weapon.baseAtk : 50;
+      let dmgBonus = OTHER_GEAR_BASE.dmgBonus;
+      let critDmg = OTHER_GEAR_BASE.critDmg;
+      let addDmg = OTHER_GEAR_BASE.additiveDmg;
+      let critRate = OTHER_GEAR_BASE.critRate;
+      let atkSpd = OTHER_GEAR_BASE.atkSpd;
+      let atkPct = OTHER_GEAR_BASE.atkPct;
+      let cdr = 0;
+
+      if (weapon) {
+        weapon.affixes.forEach(a => {
+          const v = a.value / 100;
+          if (a.key === 'dmgBonus') dmgBonus += v;
+          if (a.key === 'critDmg')  critDmg += v;
+          if (a.key === 'elemDmg' || a.key === 'physDmg' || a.key === 'rangeDmg') addDmg += v;
+          if (a.key === 'critRate') critRate += v;
+          if (a.key === 'atkSpd')   atkSpd += v;
+          if (a.key === 'atkPct')   atkPct += v;
+          if (a.key === 'cdr')      cdr += v;
+        });
+      }
+
+      const { totalElite, furyActive, furyBonusDmg } = evaluateFurySoul(weapon);
+      const finalDmgBonus = dmgBonus + furyBonusDmg;
+      const totalBaseAtk = (OTHER_GEAR_BASE.baseAtk + wAtk) * (1 + atkPct);
+
+      // 1. 核心技能暴击伤害（严格按 PRD 第 6 节公式）
+      const coreCritDmg = Math.round(
+        totalBaseAtk
+        * (1 + critDmg)
+        * (1 + finalDmgBonus)
+        * (1 + totalElite)
+        * (1 + addDmg)
+        * OTHER_GEAR_BASE.equipMult
+        * OTHER_GEAR_BASE.skillMult
+      );
+
+      // 2. 综合期望 DPS（折算暴击率与攻速）
+      const cappedCrit = Math.min(1, critRate);
+      const avgCritMult = (1 - cappedCrit) * 1 + cappedCrit * (1 + critDmg);
+      const attacksPerSec = (1000 / 450) * (1 + atkSpd);
+      const expectedDps = Math.round(
+        totalBaseAtk
+        * avgCritMult
+        * (1 + finalDmgBonus)
+        * (1 + totalElite)
+        * (1 + addDmg)
+        * attacksPerSec
+      );
+
+      return {
+        coreCritDmg, expectedDps, totalBaseAtk: Math.round(totalBaseAtk),
+        finalDmgBonus, totalElite, critDmg, addDmg, cappedCrit, atkSpd, cdr, furyActive, furyBonusDmg
+      };
+    }
+
+    // =========================================================================
+    // 2. 游戏状态与 UI 渲染
+    // =========================================================================
+    let equippedWeapon = generateWeapon(1, 0);
+    let bag = [];
+    let selectedBagId = null;
+    let isPaused = false;
+    let gold = 0, materials = 0;
+
+    const player = {
+      x: 340, y: 220, r: 14, speed: 3.6, hp: 100, maxHp: 100,
+      lastShot: 0, invulnUntil: 0, berserkUntil: 0, lastDirX: 1, lastDirY: 0
+    };
     const skills = {
       fireball: { cd: 4000, lastUsed: -9999 },
-      dash: { cd: 3000, lastUsed: -9999 },
-      berserk: { cd: 10000, lastUsed: -9999 }
+      dash:     { cd: 3000, lastUsed: -9999 },
+      berserk:  { cd: 10000, lastUsed: -9999 }
     };
 
-    const equipped = { weapon: null, armor: null, ring: null };
-    let bag = [];
-    let gold = 0;
-    let itemIdCounter = 1;
-
-    let level = 1, progress = 0, bossActive = false;
+    let level = 1, progress = 0, bossActive = false, eliteSpawnTimer = 0;
     let enemies = [], bullets = [], effects = [], floatTexts = [], keys = {};
 
+    function addLog(text, color = '#ccc') {
+      logEl.innerHTML = `<div style="color:${color}">${text}</div>` + logEl.innerHTML;
+    }
+
+    function renderWeaponCardHTML(w, clickable = false) {
+      if (!w) return `<div class="weapon-card" style="color:#666">未装备武器</div>`;
+      const extraClass = w.quality.key === 'ancient' ? 'q-ancient' : (w.quality.key === 'primal' ? 'q-primal' : '');
+      const badge = w.quality.key === 'primal' ? `<span class="primal-badge">太古</span>` : '';
+      const clickAttr = clickable ? `onclick="openCompareModal(${w.id})"` : '';
+
+      let affixesHTML = w.affixes.map(a => {
+        const tag = a.cat === 'A' ? '[乘区]' : (a.cat === 'B' ? '[加法]' : '[功能]');
+        return `<div class="affix-line cat-${a.cat}"><span>${tag} ${a.label}</span><span>+${a.value}%</span></div>`;
+      }).join('');
+
+      if (w.primalSlots) {
+        const { furyActive } = evaluateFurySoul(w);
+        affixesHTML += `
+          <div class="affix-line cat-P"><span>[神铸8级] 对精英伤害</span><span>+12%</span></div>
+          <div class="affix-line cat-P"><span>[神铸20级] 狂怒之魂</span><span>${furyActive ? '已激活🔥' : '需精伤≥70%'}</span></div>
+        `;
+      }
+
+      return `
+        <div class="weapon-card ${extraClass} ${clickable ? 'clickable' : ''}" style="border-left-color:${w.quality.color}" ${clickAttr}>
+          <div style="display:flex; justify-content:space-between; font-weight:bold; margin-bottom:3px;">
+            <span style="color:${w.quality.color}">${w.name}${badge}</span>
+            <span style="color:#aaa; font-size:11px;">Lv.${w.level}</span>
+          </div>
+          <div style="font-size:11px; color:#ddd; margin-bottom:4px;">基础攻击力: <b>${w.baseAtk}</b></div>
+          ${affixesHTML}
+        </div>
+      `;
+    }
+
+    function renderAllUI() {
+      const m = calcWeaponMetrics(equippedWeapon);
+      document.getElementById('st-critdmg').innerText = m.coreCritDmg.toLocaleString();
+      document.getElementById('st-dps').innerText = m.expectedDps.toLocaleString();
+      document.getElementById('st-elite').innerText = Math.round(m.totalElite * 100) + '%';
+      const furyEl = document.getElementById('st-fury');
+      furyEl.innerText = m.furyActive ? `激活 (+${Math.round(m.furyBonusDmg*100)}%伤)` : '未激活';
+      furyEl.style.color = m.furyActive ? '#ff4d4d' : '#888';
+
+      document.getElementById('equipped-slot').innerHTML = renderWeaponCardHTML(equippedWeapon, false);
+      document.getElementById('bag-count').innerText = bag.length;
+      document.getElementById('gold').innerText = gold;
+      document.getElementById('mat').innerText = materials;
+      document.getElementById('bag-list').innerHTML = bag.map(w => renderWeaponCardHTML(w, true)).join('');
+    }
+
+    // --- 并排对比弹窗 ---
+    function openCompareModal(id) {
+      const target = bag.find(w => w.id === id);
+      if (!target) return;
+      selectedBagId = id;
+      isPaused = true;
+
+      const mCur = calcWeaponMetrics(equippedWeapon);
+      const mNew = calcWeaponMetrics(target);
+
+      const diffPct = (a, b) => {
+        const pct = ((b - a) / Math.max(1, a)) * 100;
+        if (Math.abs(pct) < 0.1) return `<span class="diff-same">(0.0%)</span>`;
+        return pct > 0
+          ? `<span class="diff-up">(+${pct.toFixed(1)}% ↑)</span>`
+          : `<span class="diff-down">(${pct.toFixed(1)}% ↓)</span>`;
+      };
+
+      document.getElementById('cmp-left').innerHTML = `
+        <div style="color:#aaa; font-size:12px; margin-bottom:6px;">当前已装备</div>
+        ${renderWeaponCardHTML(equippedWeapon, false)}
+        <div class="metric-box">
+          <div>核心技能暴击伤: <b>${mCur.coreCritDmg.toLocaleString()}</b></div>
+          <div>综合期望 DPS: <b>${mCur.expectedDps.toLocaleString()}</b></div>
+          <div>总伤害加成(乘): <b>${Math.round(mCur.finalDmgBonus*100)}%</b> | 总精伤(乘): <b>${Math.round(mCur.totalElite*100)}%</b></div>
+          <div>总加法区(稀释): <b>${Math.round(mCur.addDmg*100)}%</b></div>
+        </div>
+      `;
+
+      document.getElementById('cmp-right').innerHTML = `
+        <div style="color:#4da6ff; font-size:12px; margin-bottom:6px;">选中对比武器</div>
+        ${renderWeaponCardHTML(target, false)}
+        <div class="metric-box">
+          <div>核心技能暴击伤: <b>${mNew.coreCritDmg.toLocaleString()}</b> ${diffPct(mCur.coreCritDmg, mNew.coreCritDmg)}</div>
+          <div>综合期望 DPS: <b>${mNew.expectedDps.toLocaleString()}</b> ${diffPct(mCur.expectedDps, mNew.expectedDps)}</div>
+          <div>总伤害加成(乘): <b>${Math.round(mNew.finalDmgBonus*100)}%</b> | 总精伤(乘): <b>${Math.round(mNew.totalElite*100)}%</b></div>
+          <div>总加法区(稀释): <b>${Math.round(mNew.addDmg*100)}%</b></div>
+        </div>
+      `;
+
+      // 高亮关键乘区差异分析
+      const curA = equippedWeapon.affixes.filter(a => a.cat === 'A').length + (equippedWeapon.primalSlots ? 1 : 0);
+      const newA = target.affixes.filter(a => a.cat === 'A').length + (target.primalSlots ? 1 : 0);
+      document.getElementById('cmp-analysis').innerHTML = `
+        <b>乘区对比提示：</b>
+        当前武器含 <b>${curA}</b> 条关键乘区词条，选中武器含 <b>${newA}</b> 条。
+        由于其他部位已存在 <b>150% 加法区底数</b>，武器上的元素/物理/近远伤害会被明显稀释，而<span style="color:#ff9933">伤害加成、对精英伤害、暴击伤害</span>作为独立乘区收益更高。
+      `;
+
+      document.getElementById('compare-modal').style.display = 'flex';
+    }
+
+    function closeCompareModal() {
+      document.getElementById('compare-modal').style.display = 'none';
+      selectedBagId = null;
+      isPaused = false;
+    }
+
+    function equipSelected() {
+      const idx = bag.findIndex(w => w.id === selectedBagId);
+      if (idx === -1) return;
+      const newW = bag.splice(idx, 1)[0];
+      bag.unshift(equippedWeapon);
+      equippedWeapon = newW;
+      addLog(`已装备【${newW.name} (Lv.${newW.level})】！`, newW.quality.color);
+      closeCompareModal();
+      renderAllUI();
+    }
+
+    function salvageSelected() {
+      const idx = bag.findIndex(w => w.id === selectedBagId);
+      if (idx === -1) return;
+      const w = bag.splice(idx, 1)[0];
+      gold += w.quality.gold;
+      materials += w.quality.mat;
+      addLog(`分解【${w.name}】，获得 ${w.quality.gold} 金币、${w.quality.mat} 材料。`, '#aaa');
+      closeCompareModal();
+      renderAllUI();
+    }
+
+    function salvageBelowLegendary() {
+      let g = 0, m = 0, c = 0;
+      bag = bag.filter(w => {
+        if (['common', 'rare', 'epic'].includes(w.quality.key)) {
+          g += w.quality.gold; m += w.quality.mat; c++;
+          return false;
+        }
+        return true;
+      });
+      if (c > 0) {
+        gold += g; materials += m;
+        addLog(`一键分解 ${c} 把紫及以下武器，获得 ${g} 金币、${m} 材料。`, '#66ccff');
+        renderAllUI();
+      }
+    }
+
+    function addWeaponToBag(w, sourceText) {
+      if (bag.length >= 20) {
+        gold += w.quality.gold; materials += w.quality.mat;
+        addLog(`背包已满！【${w.name}】自动分解为 ${w.quality.gold} 金币、${w.quality.mat} 材料。`, '#888');
+      } else {
+        bag.unshift(w);
+        addLog(`${sourceText}掉落【${w.name} (Lv.${w.level})】！点击右侧背包对比。`, w.quality.color);
+      }
+      renderAllUI();
+    }
+
+    function simulateDrop() {
+      const w = generateWeapon(level, 0);
+      addWeaponToBag(w, '[模拟]');
+    }
+
+    // =========================================================================
+    // 3. 战斗与秘境循环（保留 v0.3 手感 + 新增紫色精英怪）
+    // =========================================================================
     window.addEventListener('keydown', e => {
       const k = e.key.toLowerCase();
+      if (k === 'escape' && isPaused) { closeCompareModal(); return; }
+      if (isPaused) return;
       if (k === ' ') e.preventDefault();
       keys[k] = true;
       if (k === ' ' || k === 'j') castFireball();
@@ -135,171 +550,12 @@
     });
     window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
-    function addLog(text, color = '#ccc') {
-      logEl.innerHTML = `<div style="color:${color}">${text}</div>` + logEl.innerHTML;
-    }
-
-    // --- 装备与词条生成系统 ---
-    const SLOTS = [
-      { key: 'weapon', label: '武器', names: ['短剑', '法杖', '战斧', '猎弓'] },
-      { key: 'armor', label: '防具', names: ['皮甲', '法袍', '锁甲', '斗篷'] },
-      { key: 'ring', label: '戒指', names: ['指环', '玺戒', '护符', '魔戒'] }
-    ];
-
-    const RARITIES = [
-      { key: 'common', name: '普通', color: '#ffffff', affixCount: 1, mult: 1.0, gold: 5 },
-      { key: 'magic', name: '魔法', color: '#4da6ff', affixCount: 2, mult: 1.3, gold: 15 },
-      { key: 'rare', name: '稀有', color: '#ffd700', affixCount: 3, mult: 1.7, gold: 35 },
-      { key: 'legendary', name: '传奇', color: '#ff8000', affixCount: 4, mult: 2.4, gold: 100 }
-    ];
-
-    const AFFIX_POOL = [
-      { key: 'atk', label: '攻击力', suffix: '', gen: (lv, m) => Math.max(2, Math.round((3 + lv * 2.5) * m * (0.8 + Math.random() * 0.4))) },
-      { key: 'maxHp', label: '最大生命', suffix: '', gen: (lv, m) => Math.max(10, Math.round((15 + lv * 10) * m * (0.8 + Math.random() * 0.4))) },
-      { key: 'critRate', label: '暴击率', suffix: '%', gen: (lv, m) => Math.min(25, Math.max(2, Math.round((2 + lv * 0.6) * m))) },
-      { key: 'atkSpd', label: '攻速', suffix: '%', gen: (lv, m) => Math.min(40, Math.max(3, Math.round((4 + lv * 0.8) * m))) },
-      { key: 'speed', label: '移速', suffix: '', gen: (lv, m) => Number((0.15 * m + Math.random() * 0.2).toFixed(2)) },
-      { key: 'lifeOnKill', label: '击杀回血', suffix: '', gen: (lv, m) => Math.max(1, Math.round((1 + lv * 0.8) * m)) }
-    ];
-
-    function generateItem(isBoss) {
-      const roll = Math.random();
-      let rarity = RARITIES[0];
-      if (isBoss || roll > 0.90) rarity = RARITIES[3];
-      else if (roll > 0.70) rarity = RARITIES[2];
-      else if (roll > 0.40) rarity = RARITIES[1];
-
-      const slotObj = SLOTS[Math.floor(Math.random() * SLOTS.length)];
-      const baseName = slotObj.names[Math.floor(Math.random() * slotObj.names.length)];
-
-      // 随机抽取不重复词条
-      const pool = [...AFFIX_POOL].sort(() => Math.random() - 0.5);
-      const affixes = pool.slice(0, rarity.affixCount).map(a => ({
-        key: a.key,
-        label: a.label,
-        suffix: a.suffix,
-        val: a.gen(level, rarity.mult)
-      }));
-
-      return {
-        id: itemIdCounter++,
-        name: `${rarity.name}${baseName} (Lv.${level})`,
-        slot: slotObj.key,
-        slotLabel: slotObj.label,
-        rarity,
-        affixes
-      };
-    }
-
-    function recalcStats() {
-      let atk = baseStats.atk;
-      let maxHp = baseStats.maxHp;
-      let critPct = baseStats.critRate * 100;
-      let atkSpd = baseStats.atkSpd;
-      let speed = baseStats.speed;
-      let lifeOnKill = baseStats.lifeOnKill;
-
-      Object.values(equipped).forEach(item => {
-        if (!item) return;
-        item.affixes.forEach(a => {
-          if (a.key === 'atk') atk += a.val;
-          if (a.key === 'maxHp') maxHp += a.val;
-          if (a.key === 'critRate') critPct += a.val;
-          if (a.key === 'atkSpd') atkSpd += a.val;
-          if (a.key === 'speed') speed += a.val;
-          if (a.key === 'lifeOnKill') lifeOnKill += a.val;
-        });
-      });
-
-      const hpRatio = player.hp / player.maxHp;
-      player.atk = atk;
-      player.maxHp = maxHp;
-      player.hp = Math.min(maxHp, Math.max(1, Math.round(maxHp * hpRatio)));
-      player.critRate = Math.min(0.95, critPct / 100);
-      player.fireRate = Math.max(110, Math.round(450 / (1 + atkSpd / 100)));
-      player.speed = Number(speed.toFixed(2));
-      player.lifeOnKill = lifeOnKill;
-
-      document.getElementById('st-atk').innerText = player.atk;
-      document.getElementById('st-crit').innerText = Math.round(player.critRate * 100) + '%';
-      document.getElementById('st-spd').innerText = atkSpd + '%';
-      document.getElementById('st-move').innerText = player.speed;
-      document.getElementById('st-lok').innerText = player.lifeOnKill;
-      document.getElementById('st-hp').innerText = player.maxHp;
-    }
-
-    function equipItem(id) {
-      const idx = bag.findIndex(i => i.id === id);
-      if (idx === -1) return;
-      const item = bag.splice(idx, 1)[0];
-      const old = equipped[item.slot];
-      if (old) bag.unshift(old);
-      equipped[item.slot] = item;
-      recalcStats();
-      renderInventory();
-    }
-
-    function salvageNonLegendary() {
-      let gained = 0, count = 0;
-      bag = bag.filter(item => {
-        if (item.rarity.key !== 'legendary') {
-          gained += item.rarity.gold;
-          count++;
-          return false;
-        }
-        return true;
-      });
-      if (count > 0) {
-        gold += gained;
-        addLog(`一键分解了 ${count} 件装备，获得 ${gained} 金币。`, '#ffd700');
-        renderInventory();
-      }
-    }
-
-    function formatAffixes(affixes) {
-      return affixes.map(a => `${a.label} +${a.val}${a.suffix}`).join(' | ');
-    }
-
-    function renderInventory() {
-      ['weapon', 'armor', 'ring'].forEach(slot => {
-        const el = document.getElementById('slot-' + slot);
-        const label = SLOTS.find(s => s.key === slot).label;
-        const item = equipped[slot];
-        if (!item) {
-          el.innerHTML = `<div class="slot-label">${label}</div><span style="color:#666">未穿戴</span>`;
-        } else {
-          el.innerHTML = `
-            <div class="slot-label">${label}</div>
-            <div style="color:${item.rarity.color}; font-weight:bold;">${item.name}</div>
-            <div class="item-affixes">${formatAffixes(item.affixes)}</div>
-          `;
-        }
-      });
-
-      document.getElementById('bag-count').innerText = bag.length;
-      document.getElementById('gold').innerText = gold;
-      const bagEl = document.getElementById('bag-list');
-      bagEl.innerHTML = bag.map(item => `
-        <div class="item-card" style="border-left-color:${item.rarity.color}" onclick="equipItem(${item.id})">
-          <div class="item-header">
-            <span style="color:${item.rarity.color}">${item.name}</span>
-            <span style="color:#888; font-weight:normal;">[${item.slotLabel}]</span>
-          </div>
-          <div class="item-affixes">${formatAffixes(item.affixes)}</div>
-        </div>
-      `).join('');
-    }
-
-    // --- 战斗与技能逻辑 ---
     function spawnFloatText(x, y, text, isCrit = false) {
       floatTexts.push({
-        x: x + (Math.random() - 0.5) * 16,
-        y: y - 10,
+        x: x + (Math.random() - 0.5) * 16, y: y - 10,
         text: isCrit ? text + '!' : String(text),
         color: isCrit ? '#ffdd00' : '#ffffff',
-        size: isCrit ? 20 : 14,
-        life: 36,
-        vy: isCrit ? -1.4 : -0.9
+        size: isCrit ? 19 : 13, life: 34, vy: isCrit ? -1.4 : -0.9
       });
     }
 
@@ -312,7 +568,9 @@
 
     function castFireball() {
       const now = performance.now();
-      if (now - skills.fireball.lastUsed < skills.fireball.cd) return;
+      const m = calcWeaponMetrics(equippedWeapon);
+      const cd = skills.fireball.cd * (1 - m.cdr);
+      if (now - skills.fireball.lastUsed < cd) return;
       const target = getNearestEnemy();
       const angle = target ? Math.atan2(target.y - player.y, target.x - player.x) : Math.atan2(player.lastDirY, player.lastDirX);
       bullets.push({ x: player.x, y: player.y, vx: Math.cos(angle) * 8.5, vy: Math.sin(angle) * 8.5, r: 10, isFireball: true });
@@ -321,82 +579,94 @@
 
     function castDash() {
       const now = performance.now();
-      if (now - skills.dash.lastUsed < skills.dash.cd) return;
+      const m = calcWeaponMetrics(equippedWeapon);
+      const cd = skills.dash.cd * (1 - m.cdr);
+      if (now - skills.dash.lastUsed < cd) return;
       effects.push({ x: player.x, y: player.y, r: 16, maxR: 34, color: 'rgba(100,200,255,0.6)', life: 15, maxLife: 15 });
-      const dist = 120;
-      player.x = Math.max(player.r, Math.min(740 - player.r, player.x + player.lastDirX * dist));
-      player.y = Math.max(player.r, Math.min(460 - player.r, player.y + player.lastDirY * dist));
+      player.x = Math.max(player.r, Math.min(680 - player.r, player.x + player.lastDirX * 120));
+      player.y = Math.max(player.r, Math.min(440 - player.r, player.y + player.lastDirY * 120));
       player.invulnUntil = now + 450;
       skills.dash.lastUsed = now;
     }
 
     function castBerserk() {
       const now = performance.now();
-      if (now - skills.berserk.lastUsed < skills.berserk.cd) return;
+      const m = calcWeaponMetrics(equippedWeapon);
+      const cd = skills.berserk.cd * (1 - m.cdr);
+      if (now - skills.berserk.lastUsed < cd) return;
       player.berserkUntil = now + 4000;
       skills.berserk.lastUsed = now;
       addLog('开启【狂暴姿态】！4秒内攻速翻倍、暴击率+30%！', '#ff5555');
     }
 
-    function spawnEnemy(isBoss = false) {
+    function spawnEnemy(type = 'normal') {
       const edge = Math.floor(Math.random() * 4);
-      let x = edge === 0 ? 0 : edge === 1 ? 740 : Math.random() * 740;
-      let y = edge === 2 ? 0 : edge === 3 ? 460 : Math.random() * 460;
-      const baseHp = 24 * Math.pow(1.42, level - 1);
+      let x = edge === 0 ? 0 : edge === 1 ? 680 : Math.random() * 680;
+      let y = edge === 2 ? 0 : edge === 3 ? 440 : Math.random() * 440;
+      const baseHp = 900 * Math.pow(1.22, level - 1);
+      const isBoss = type === 'boss';
+      const isElite = type === 'elite';
       enemies.push({
         x, y,
-        r: isBoss ? 28 : 12,
-        hp: isBoss ? baseHp * 8 : baseHp,
-        maxHp: isBoss ? baseHp * 8 : baseHp,
-        speed: isBoss ? 1.45 : 1.1 + Math.random() * 0.6,
-        isBoss,
-        hitFlash: 0
+        r: isBoss ? 28 : (isElite ? 18 : 11),
+        hp: isBoss ? baseHp * 10 : (isElite ? baseHp * 3.5 : baseHp),
+        maxHp: isBoss ? baseHp * 10 : (isElite ? baseHp * 3.5 : baseHp),
+        speed: isBoss ? 1.4 : (isElite ? 1.3 : 1.05 + Math.random() * 0.5),
+        type, hitFlash: 0
       });
     }
 
-    function dealDamage(enemy, multiplier = 1) {
+    function dealDamage(enemy, skillMult = 1) {
       const now = performance.now();
-      const curCritRate = Math.min(1, player.critRate + (now < player.berserkUntil ? 0.3 : 0));
+      const m = calcWeaponMetrics(equippedWeapon);
+      const curCritRate = Math.min(1, m.cappedCrit + (now < player.berserkUntil ? 0.3 : 0));
       const isCrit = Math.random() < curCritRate;
-      const dmg = Math.round(player.atk * multiplier * (isCrit ? player.critDmg : 1));
+      const eliteFactor = (enemy.type === 'elite' || enemy.type === 'boss') ? (1 + m.totalElite) : 1;
+
+      const dmg = Math.round(
+        m.totalBaseAtk
+        * (isCrit ? (1 + m.critDmg) : 1)
+        * (1 + m.finalDmgBonus)
+        * eliteFactor
+        * (1 + m.addDmg)
+        * skillMult
+      );
       enemy.hp -= dmg;
       enemy.hitFlash = 5;
       spawnFloatText(enemy.x, enemy.y, dmg, isCrit);
     }
 
-    function dropLoot(isBoss) {
-      if (!isBoss && Math.random() > 0.35) return;
-      const item = generateItem(isBoss);
-      if (bag.length >= 20) {
-        gold += item.rarity.gold;
-        addLog(`背包已满！【${item.name}】自动分解为 ${item.rarity.gold} 金币。`, '#aaa');
-      } else {
-        bag.unshift(item);
-        addLog(`掉落【${item.name}】！已放入右侧背包。`, item.rarity.color);
-      }
-      renderInventory();
-    }
-
     setInterval(() => {
-      if (!bossActive && enemies.length < 16) spawnEnemy(false);
+      if (isPaused || bossActive) return;
+      if (enemies.length < 15) {
+        eliteSpawnTimer++;
+        if (eliteSpawnTimer >= 8) {
+          eliteSpawnTimer = 0;
+          spawnEnemy('elite');
+        } else {
+          spawnEnemy('normal');
+        }
+      }
     }, 850);
 
     function updateSkillUI(now) {
+      const m = calcWeaponMetrics(equippedWeapon);
       ['fireball', 'dash', 'berserk'].forEach(name => {
-        const s = skills[name];
-        const left = Math.max(0, s.cd - (now - s.lastUsed));
+        const cd = skills[name].cd * (1 - m.cdr);
+        const left = Math.max(0, cd - (now - skills[name].lastUsed));
         const el = document.getElementById('cd-' + name);
         if (left > 0) {
-          el.style.height = (left / s.cd * 100) + '%';
+          el.style.height = (left / cd * 100) + '%';
           el.innerText = (left / 1000).toFixed(1) + 's';
         } else {
-          el.style.height = '0%';
-          el.innerText = '';
+          el.style.height = '0%'; el.innerText = '';
         }
       });
     }
 
     function update(now) {
+      if (isPaused) return;
+
       let dx = 0, dy = 0;
       if (keys['w'] || keys['arrowup']) dy -= 1;
       if (keys['s'] || keys['arrowdown']) dy += 1;
@@ -406,13 +676,14 @@
         const len = Math.hypot(dx, dy);
         dx /= len; dy /= len;
         player.lastDirX = dx; player.lastDirY = dy;
-        player.x += dx * player.speed;
-        player.y += dy * player.speed;
+        player.x += dx * player.speed; player.y += dy * player.speed;
       }
-      player.x = Math.max(player.r, Math.min(740 - player.r, player.x));
-      player.y = Math.max(player.r, Math.min(460 - player.r, player.y));
+      player.x = Math.max(player.r, Math.min(680 - player.r, player.x));
+      player.y = Math.max(player.r, Math.min(440 - player.r, player.y));
 
-      const curFireRate = now < player.berserkUntil ? player.fireRate / 2 : player.fireRate;
+      const m = calcWeaponMetrics(equippedWeapon);
+      const baseFireRate = Math.max(110, 450 / (1 + m.atkSpd));
+      const curFireRate = now < player.berserkUntil ? baseFireRate / 2 : baseFireRate;
       const nearest = getNearestEnemy();
       if (nearest && now - player.lastShot > curFireRate) {
         const angle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
@@ -423,10 +694,7 @@
       for (let bi = bullets.length - 1; bi >= 0; bi--) {
         const b = bullets[bi];
         b.x += b.vx; b.y += b.vy;
-        if (b.x < -20 || b.x > 760 || b.y < -20 || b.y > 480) {
-          bullets.splice(bi, 1);
-          continue;
-        }
+        if (b.x < -20 || b.x > 700 || b.y < -20 || b.y > 460) { bullets.splice(bi, 1); continue; }
         let hit = false;
         for (let ei = enemies.length - 1; ei >= 0; ei--) {
           const e = enemies[ei];
@@ -435,9 +703,7 @@
             if (b.isFireball) {
               effects.push({ x: b.x, y: b.y, r: 10, maxR: 85, color: 'rgba(255,100,20,0.65)', life: 16, maxLife: 16 });
               for (let k = enemies.length - 1; k >= 0; k--) {
-                if (Math.hypot(b.x - enemies[k].x, b.y - enemies[k].y) <= 85 + enemies[k].r) {
-                  dealDamage(enemies[k], 2.5);
-                }
+                if (Math.hypot(b.x - enemies[k].x, b.y - enemies[k].y) <= 85 + enemies[k].r) dealDamage(enemies[k], 2.5);
               }
             } else {
               dealDamage(e, 1);
@@ -453,19 +719,19 @@
         if (e.hitFlash > 0) e.hitFlash--;
         if (e.hp <= 0) {
           enemies.splice(ei, 1);
-          if (player.lifeOnKill > 0) {
-            player.hp = Math.min(player.maxHp, player.hp + player.lifeOnKill);
-          }
-          dropLoot(e.isBoss);
-          if (e.isBoss) {
+          if (e.type === 'boss') {
+            addWeaponToBag(generateWeapon(level, 3), '[Boss]');
             bossActive = false; level++; progress = 0; player.hp = player.maxHp;
-            addLog(`击败秘境 Boss！进入第 ${level} 层，生命值已回满！`, '#00ff88');
+            addLog(`击败秘境 Boss！进入第 ${level} 层！`, '#00ff88');
+          } else if (e.type === 'elite') {
+            addWeaponToBag(generateWeapon(level, 1), '[精英]');
+            if (!bossActive) progress = Math.min(100, progress + 25);
           } else if (!bossActive) {
             progress = Math.min(100, progress + 10);
-            if (progress >= 100) {
-              bossActive = true; enemies = []; spawnEnemy(true);
-              addLog(`警告：第 ${level} 层秘境 Boss 降临！`, '#ff3366');
-            }
+          }
+          if (!bossActive && progress >= 100) {
+            bossActive = true; enemies = []; spawnEnemy('boss');
+            addLog(`警告：第 ${level} 层秘境 Boss 降临！`, '#ff3366');
           }
         }
       }
@@ -473,25 +739,22 @@
       const isInvuln = now < player.invulnUntil;
       enemies.forEach(e => {
         const angle = Math.atan2(player.y - e.y, player.x - e.x);
-        e.x += Math.cos(angle) * e.speed;
-        e.y += Math.sin(angle) * e.speed;
+        e.x += Math.cos(angle) * e.speed; e.y += Math.sin(angle) * e.speed;
         if (!isInvuln && Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r) {
           player.hp = Math.max(0, player.hp - 0.5);
           if (player.hp <= 0) {
-            alert(`你在第 ${level} 层阵亡了！点击确定重新挑战（保留已穿戴装备）。`);
+            alert(`你在第 ${level} 层阵亡了！点击确定重新挑战。`);
             player.hp = player.maxHp; enemies = []; progress = 0; bossActive = false;
           }
         }
       });
 
       for (let i = effects.length - 1; i >= 0; i--) {
-        effects[i].life--;
-        effects[i].r += (effects[i].maxR - effects[i].r) * 0.25;
+        effects[i].life--; effects[i].r += (effects[i].maxR - effects[i].r) * 0.25;
         if (effects[i].life <= 0) effects.splice(i, 1);
       }
       for (let i = floatTexts.length - 1; i >= 0; i--) {
-        floatTexts[i].y += floatTexts[i].vy;
-        floatTexts[i].life--;
+        floatTexts[i].y += floatTexts[i].vy; floatTexts[i].life--;
         if (floatTexts[i].life <= 0) floatTexts.splice(i, 1);
       }
 
@@ -502,14 +765,10 @@
     }
 
     function draw(now) {
-      ctx.clearRect(0, 0, 740, 460);
-
+      ctx.clearRect(0, 0, 680, 440);
       effects.forEach(ef => {
-        ctx.save();
-        ctx.globalAlpha = ef.life / ef.maxLife;
-        ctx.fillStyle = ef.color;
-        ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        ctx.save(); ctx.globalAlpha = ef.life / ef.maxLife; ctx.fillStyle = ef.color;
+        ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       });
 
       ctx.save();
@@ -528,25 +787,24 @@
       });
 
       enemies.forEach(e => {
-        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : (e.isBoss ? '#cc33ff' : '#ff4444');
+        if (e.type === 'elite') {
+          ctx.strokeStyle = '#c060ff'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 4, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : (e.type === 'boss' ? '#cc33ff' : (e.type === 'elite' ? '#aa44ff' : '#ff4444'));
         ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#333'; ctx.fillRect(e.x - 15, e.y - e.r - 8, 30, 4);
         ctx.fillStyle = '#0f0'; ctx.fillRect(e.x - 15, e.y - e.r - 8, 30 * Math.max(0, e.hp / e.maxHp), 4);
       });
 
       floatTexts.forEach(t => {
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, t.life / 15);
-        ctx.font = `bold ${t.size}px sans-serif`;
-        ctx.fillStyle = t.color;
-        ctx.textAlign = 'center';
-        ctx.fillText(t.text, t.x, t.y);
-        ctx.restore();
+        ctx.save(); ctx.globalAlpha = Math.min(1, t.life / 15);
+        ctx.font = `bold ${t.size}px sans-serif`; ctx.fillStyle = t.color; ctx.textAlign = 'center';
+        ctx.fillText(t.text, t.x, t.y); ctx.restore();
       });
     }
 
-    recalcStats();
-    renderInventory();
+    renderAllUI();
     function loop(now) { update(now); draw(now); requestAnimationFrame(loop); }
     requestAnimationFrame(loop);
   </script>
